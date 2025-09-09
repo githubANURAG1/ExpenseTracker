@@ -1,15 +1,24 @@
 package com.codeOn.expenseTracker.services;
 
 
-import com.codeOn.expenseTracker.Constants.Resources;
+import com.codeOn.expenseTracker.constants.Resources;
+import com.codeOn.expenseTracker.dto.AuthDTO;
 import com.codeOn.expenseTracker.dto.ProfileDTO;
 import com.codeOn.expenseTracker.entity.ProfileEntity;
 import com.codeOn.expenseTracker.repository.ProfileRepository;
+import com.codeOn.expenseTracker.util.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.coyote.BadRequestException;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,6 +29,9 @@ public class ProfileService {
 
     private final ProfileRepository profileRepository;
     private final EmailService emailService;
+    private final AuthenticationManager authenticationManager;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
 
     public ProfileDTO registerProfile(ProfileDTO profileDTO) throws Exception {
         try{
@@ -41,7 +53,6 @@ public class ProfileService {
         catch (BadRequestException e){
             throw new BadRequestException("Unable to register Profile, pls check the credentials");
         }
-
     }
 
     public ProfileEntity toEntity(ProfileDTO profileDTO){
@@ -49,7 +60,7 @@ public class ProfileService {
                 .id(profileDTO.getId())
                 .fullName(profileDTO.getFullName())
                 .email(profileDTO.getEmail())
-                .password(profileDTO.getPassword())
+                .password(passwordEncoder.encode(profileDTO.getPassword()))
                 .profileImageUrl(profileDTO.getProfileImageUrl())
                 .createdAt(profileDTO.getCreatedAt())
                 .updatedAt(profileDTO.getUpdatedAt())
@@ -61,7 +72,7 @@ public class ProfileService {
                 .id(profileEntity.getId())
                 .fullName(profileEntity.getFullName())
                 .email(profileEntity.getFullName())
-                .password(profileEntity.getPassword())
+//                .password(profileEntity.getPassword())
                 .profileImageUrl(profileEntity.getProfileImageUrl())
                 .createdAt(profileEntity.getCreatedAt())
                 .updatedAt(profileEntity.getUpdatedAt())
@@ -79,6 +90,25 @@ public class ProfileService {
         }
         else{
             throw new BadRequestException("unable to find Token");
+        }
+    }
+
+    public boolean isActive(String email) {
+        return profileRepository.findByEmail(email).map(ProfileEntity->ProfileEntity.getIsActive()).orElse(false);
+
+    }
+
+    public Map<String, Object> authenticateUserandGenerateToken(AuthDTO authDTO) {
+        try{
+            authenticationManager.authenticate( new UsernamePasswordAuthenticationToken(authDTO.getEmail(),authDTO.getPassword()));
+            String jwtToken=jwtUtil.generateToken(authDTO.getEmail());
+            return Map.of(
+                    "token",jwtToken,
+                    "email", authDTO.getEmail()
+            );
+        }
+        catch (BadCredentialsException e){
+            throw new BadCredentialsException("Invalid Email and Password");
         }
     }
 }

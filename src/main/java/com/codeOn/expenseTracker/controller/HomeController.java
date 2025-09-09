@@ -21,4 +21,8 @@ public class HomeController {
         emailService.sendEmail("anurag0429rai@gmail.com","this is subject","hello there");
         return "mail send successfully";
     }
+    @GetMapping("/authenticationTest")
+    public String authenticationTest(){
+        return "authentication passed";
+    }
 }

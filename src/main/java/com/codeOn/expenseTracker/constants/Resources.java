@@ -1,6 +1,5 @@
-package com.codeOn.expenseTracker.Constants;
+package com.codeOn.expenseTracker.constants;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
 
 @Data

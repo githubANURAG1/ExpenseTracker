@@ -1,5 +1,6 @@
 package com.codeOn.expenseTracker.controller;
 
+import com.codeOn.expenseTracker.dto.AuthDTO;
 import com.codeOn.expenseTracker.dto.ProfileDTO;
 import com.codeOn.expenseTracker.services.ProfileService;
 import lombok.AllArgsConstructor;
@@ -11,6 +12,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
 import javax.swing.text.BadLocationException;
+
+import java.util.Map;
 
 import static org.springframework.web.servlet.function.ServerResponse.status;
 
@@ -29,7 +32,7 @@ public class ProfileController {
     }
 
     @GetMapping("/activateProfile")
-    public ResponseEntity<String> activateProfile(@RequestParam String activationToken) throws BadRequestException {
+    public ResponseEntity<String> activateProfile(@RequestParam("activationToken") String activationToken) throws BadRequestException {
         log.info("activateProfile");
         try{
             profileService.activateProfile(activationToken);
@@ -39,7 +42,16 @@ public class ProfileController {
             log.error("Cannot find the activation Token");
             throw new  BadRequestException(e);
         }
+    }
 
+    @PostMapping("/login")
+    public ResponseEntity<Map<String,Object>> loginUser(@RequestBody AuthDTO authDTO) throws Exception {
+        if(profileService.isActive(authDTO.getEmail())){
+             return ResponseEntity.status(HttpStatus.ACCEPTED).body(profileService.authenticateUserandGenerateToken(authDTO));
+        }
+        else{
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message","Account is not Active for: "+authDTO.getEmail()));
+        }
     }
 
 }
